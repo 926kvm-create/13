@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Игра: Город Братск — Братская ГЭС</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+        }
+        body {
+            background: #1a2a3a;
+            color: #ecf0f1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 15px;
+        }
+        .game-container {
+            background: #2c3e50;
+            border-radius: 20px;
+            padding: 25px 30px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.6);
+            max-width: 1100px;
+            width: 100%;
+            position: relative;
+        }
+        h1 {
+            text-align: center;
+            margin: 0 0 5px;
+            font-size: 28px;
+            color: #f1c40f;
+            letter-spacing: 1px;
+        }
+        .subhead {
+            text-align: center;
+            margin: 0 0 15px;
+            font-size: 16px;
+            color: #bdc3c7;
+        }
+        .timer-box {
+            text-align: center;
+            font-size: 42px;
+            font-weight: 900;
+            background: #1e2b38;
+            border-radius: 12px;
+            padding: 8px 0;
+            margin-bottom: 20px;
+            color: #e67e22;
+            letter-spacing: 3px;
+            border: 2px solid #f39c12;
+            box-shadow: inset 0 0 10px #00000055;
+        }
+        .timer-box.warning {
+            color: #e74c3c;
+            border-color: #e74c3c;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.6; }
+            100% { opacity: 1; }
+        }
+        .columns {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .col {
+            flex: 1 1 250px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .col h3 {
+            text-align: center;
+            margin: 0 0 5px;
+            font-size: 18px;
+            color: #3498db;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .card {
+            background: #34495e;
+            border-radius: 10px;
+            padding: 14px 16px;
+            font-size: 16px;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.2s;
+            border: 3px solid transparent;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            min-height: 60px;
+        }
+        .card:hover:not(.matched):not(.selected):not(.disabled) {
+            background: #405b73;
+            transform: scale(1.02);
+        }
+        .card.selected {
+            border-color: #f1c40f;
+            background: #405b73;
+            box-shadow: 0 0 15px #f1c40f88;
+        }
+        .card.matched {
+            background: #27ae60;
+            border-color: #2ecc71;
+            cursor: default;
+            opacity: 0.9;
+            box-shadow: 0 0 10px #2ecc7188;
+        }
+        .card.error {
+            background: #c0392b;
+            border-color: #e74c3c;
+            animation: shake 0.3s;
+        }
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+            100% { transform: translateX(0); }
+        }
+        .card.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .btn-group {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+        button {
+            padding: 12px 30px;
+            font-size: 18px;
+            font-weight: 700;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            letter-spacing: 0.5px;
+        }
+        button:active {
+            transform: scale(0.96);
+        }
+        .btn-check {
+            background: #f39c12;
+            color: #1e2b38;
+        }
+        .btn-check:hover {
+            background: #f1c40f;
+        }
+        .btn-cancel {
+            background: #95a5a6;
+            color: #1e2b38;
+        }
+        .btn-cancel:hover {
+            background: #bdc3c7;
+        }
+        .btn-reset {
+            background: #3498db;
+            color: white;
+        }
+        .btn-reset:hover {
+            background: #2980b9;
+        }
+        .btn-train {
+            background: #9b59b6;
+            color: white;
+        }
+        .btn-train:hover {
+            background: #8e44ad;
+        }
+        .message {
+            text-align: center;
+            font-size: 18px;
+            min-height: 30px;
+            margin: 15px 0 5px;
+            font-weight: 600;
+        }
+        .explanation {
+            background: #1e2b38;
+            border-radius: 12px;
+            padding: 12px 18px;
+            font-size: 14px;
+            color: #bdc3c7;
+            border-left: 5px solid #f1c40f;
+            margin-top: 10px;
+            display: none;
+        }
+        .explanation.show {
+            display: block;
+        }
+        .teacher-key {
+            background: #2c3e50;
+            border: 2px solid #f1c40f;
+            border-radius: 12px;
+            padding: 15px;
+            margin-top: 20px;
+            color: #f1c40f;
+            font-size: 14px;
+            display: none;
+        }
+        .teacher-key.show {
+            display: block;
+        }
+        .teacher-key h4 {
+            margin: 0 0 8px;
+            font-size: 18px;
+        }
+        .teacher-key ul {
+            margin: 5px 0;
+            padding-left: 20px;
+        }
+        .teacher-key li {
+            margin-bottom: 4px;
+            color: #ecf0f1;
+        }
+        .small-note {
+            text-align: center;
+            font-size: 13px;
+            color: #7f8c8d;
+            margin-top: 10px;
+        }
+        .train-badge {
+            display: inline-block;
+            background: #9b59b6;
+            color: white;
+            padding: 3px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+<div class="game-container" id="game">
+    <h1>🏗️ Город Братск — Братская ГЭС</h1>
+    <p class="subhead">Сопоставь факты о Братской ГЭС</p>
+    <div class="timer-box" id="timer">01:30</div>
+
+    <div class="train-badge" id="trainBadge" style="display:none;">🔹 Тренировочный режим</div>
+
+    <div class="columns">
+        <div class="col" id="colLeft">
+            <h3>Факт</h3>
+            <!-- Содержимое будет перемешано скриптом -->
+        </div>
+        <div class="col" id="colRight">
+            <h3>Значение</h3>
+            <!-- Содержимое будет перемешано скриптом -->
+        </div>
+    </div>
+
+    <div class="btn-group">
+        <button class="btn-check" id="btnCheck">✅ Проверить</button>
+        <button class="btn-cancel" id="btnCancel">↩️ Отменить пару</button>
+        <button class="btn-reset" id="btnReset">🔄 Заново</button>
+        <button class="btn-train" id="btnTrain">📘 Тренировка</button>
+    </div>
+
+    <div class="message" id="message"></div>
+
+    <div class="explanation" id="explanation">
+        <strong>ℹ️ Объяснение:</strong> Братская ГЭС — одна из крупнейших гидроэлектростанций в мире. Её строительство началось в декабре 1954 года и продолжалось 13 лет. Высота плотины достигает 128 метров, а длина — 5145 метров. Государственная комиссия оценила работу строителей на «отлично».
+    </div>
+
+    <div class="teacher-key" id="teacherKey">
+        <h4>🔑 Ключ для учителя (не показывать ученикам)</h4>
+        <ul>
+            <li><strong>Высота ГЭС</strong> — 128 метров</li>
+            <li><strong>Оценка госкомиссии</strong> — «Отлично»</li>
+            <li><strong>Длина ГЭС</strong> — 5145 метров</li>
+            <li><strong>Начало строительства</strong> — Декабрь 1954 года</li>
+            <li><strong>Сколько лет шло строительство</strong> — 13 лет</li>
+        </ul>
+        <p style="font-size:13px; color:#bdc3c7; margin-top:8px;">Проверка запускается автоматически после сопоставления всех 5 пар. Таймер на 90 секунд.</p>
+        <button id="btnCloseKey" style="margin-top:8px; padding:6px 16px; font-size:14px; background:#e74c3c; color:white; border:none; border-radius:8px; cursor:pointer;">Скрыть ключ</button>
+    </div>
+
+    <div class="small-note">Выберите карточку слева, затем справа. После 5 верных пар проверка сработает сама.</div>
+</div>
+
+<script>
+    (function() {
+        // Данные: id -> {left: текст слева, right: текст справа}
+        const PAIRS = {
+            height:  { left: 'Высота ГЭС',                    right: '128 метров' },
+            mark:    { left: 'Оценка госкомиссии',            right: '«Отлично»' },
+            length:  { left: 'Длина ГЭС',                     right: '5145 метров' },
+            start:   { left: 'Начало строительства',          right: 'Декабрь 1954 года' },
+            years:   { left: 'Сколько лет шло строительство', right: '13 лет' }
+        };
+
+        let selectedLeft = null;
+        let selectedRight = null;
+        let matchedPairs = [];
+        let timerInterval = null;
+        let timeLeft = 90;
+        let timerRunning = false;
+        let isTraining = false;
+
+        const colLeft = document.getElementById('colLeft');
+        const colRight = document.getElementById('colRight');
+        const timerEl = document.getElementById('timer');
+        const messageEl = document.getElementById('message');
+        const explanationEl = document.getElementById('explanation');
+        const teacherKeyEl = document.getElementById('teacherKey');
+        const btnCheck = document.getElementById('btnCheck');
+        const btnCancel = document.getElementById('btnCancel');
+        const btnReset = document.getElementById('btnReset');
+        const btnTrain = document.getElementById('btnTrain');
+        const btnCloseKey = document.getElementById('btnCloseKey');
+        const trainBadge = document.getElementById('trainBadge');
+
+        function shuffleArray(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        // Перемешиваем и перерисовываем ОБЕ колонки
+        function rebuildColumns() {
+            // Удаляем старые карточки (оставляя заголовки h3)
+            Array.from(colLeft.querySelectorAll('.card')).forEach(c => c.remove());
+            Array.from(colRight.querySelectorAll('.card')).forEach(c => c.remove());
+
+            // Формируем массивы для перемешивания
+            const leftItems = Object.keys(PAIRS).map(id => ({ id, text: PAIRS[id].left }));
+            const rightItems = Object.keys(PAIRS).map(id => ({ id, text: PAIRS[id].right }));
+
+            shuffleArray(leftItems);
+            shuffleArray(rightItems);
+
+            // Создаём карточки
+            leftItems.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.dataset.id = item.id;
+                card.dataset.side = 'left';
+                card.textContent = item.text;
+                card.addEventListener('click', onCardClick);
+                colLeft.appendChild(card);
+            });
+
+            rightItems.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.dataset.id = item.id;
+                card.dataset.side = 'right';
+                card.textContent = item.text;
+                card.addEventListener('click', onCardClick);
+                colRight.appendChild(card);
+            });
+        }
+
+        function resetSelection() {
+            if (selectedLeft) {
+                selectedLeft.classList.remove('selected');
+                selectedLeft = null;
+            }
+            if (selectedRight) {
+                selectedRight.classList.remove('selected');
+                selectedRight = null;
+            }
+        }
+
+        function startTimer() {
+            if (timerRunning) return;
+            timerRunning = true;
+            timerEl.classList.remove('warning');
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                if (timeLeft <= 10) {
+                    timerEl.classList.add('warning');
+                }
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    timerRunning = false;
+                    timeLeft = 0;
+                    updateTimerDisplay();
+                    timerEl.textContent = '00:00';
+                    messageEl.textContent = '⏰ Время вышло! Нажмите «Заново».';
+                    messageEl.style.color = '#e74c3c';
+                    document.querySelectorAll('.card').forEach(c => c.classList.add('disabled'));
+                }
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+                timerRunning = false;
+            }
+        }
+
+        function resetTimer() {
+            stopTimer();
+            timeLeft = 90;
+            updateTimerDisplay();
+            timerEl.classList.remove('warning');
+        }
+
+        function updateTimerDisplay() {
+            const m = Math.floor(timeLeft / 60);
+            const s = timeLeft % 60;
+            timerEl.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function resetGame(keepTraining = false) {
+            stopTimer();
+            resetTimer();
+            resetSelection();
+            matchedPairs = [];
+            messageEl.textContent = '';
+            messageEl.style.color = '#ecf0f1';
+            explanationEl.classList.remove('show');
+            teacherKeyEl.classList.remove('show');
+            trainBadge.style.display = 'none';
+            isTraining = false;
+
+            rebuildColumns();
+
+            if (keepTraining) {
+                startTraining();
+            }
+        }
+
+        function startTraining() {
+            isTraining = true;
+            trainBadge.style.display = 'inline-block';
+            messageEl.textContent = '🔹 Тренировка: выберите пару «Высота ГЭС — 128 метров».';
+            messageEl.style.color = '#9b59b6';
+            explanationEl.classList.add('show');
+            resetSelection();
+            stopTimer();
+            timerEl.textContent = 'Тренировка';
+            timerEl.classList.remove('warning');
+        }
+
+        // Автоматическая проверка после сопоставления всех пар
+        function autoCheckIfComplete() {
+            if (matchedPairs.length === Object.keys(PAIRS).length) {
+                stopTimer();
+                messageEl.textContent = '🎉 Все пары найдены! Отлично! Проверка пройдена.';
+                messageEl.style.color = '#2ecc71';
+                explanationEl.classList.add('show');
+                teacherKeyEl.classList.add('show');
+                document.querySelectorAll('.card').forEach(c => c.classList.add('disabled'));
+                setTimeout(() => {
+                    alert('🎉 Поздравляем! Все 5 пар сопоставлены верно!');
+                }, 300);
+            }
+        }
+
+        function onCardClick(e) {
+            const card = e.currentTarget;
+            if (card.classList.contains('matched') || card.classList.contains('disabled')) return;
+            if (card.classList.contains('error')) {
+                card.classList.remove('error');
+            }
+
+            const side = card.dataset.side;
+
+            if (side === 'left') {
+                if (selectedLeft === card) {
+                    card.classList.remove('selected');
+                    selectedLeft = null;
+                    return;
+                }
+                if (selectedLeft) {
+                    selectedLeft.classList.remove('selected');
+                }
+                selectedLeft = card;
+                card.classList.add('selected');
+            } else {
+                if (selectedRight === card) {
+                    card.classList.remove('selected');
+                    selectedRight = null;
+                    return;
+                }
+                if (selectedRight) {
+                    selectedRight.classList.remove('selected');
+                }
+                selectedRight = card;
+                card.classList.add('selected');
+            }
+
+            // Если обе карточки выбраны — сразу проверяем пару
+            if (selectedLeft && selectedRight) {
+                checkPairs();
+            }
+        }
+
+        function checkPairs() {
+            if (!selectedLeft || !selectedRight) {
+                messageEl.textContent = '⚠️ Выберите карточку слева и справа.';
+                messageEl.style.color = '#f39c12';
+                return;
+            }
+
+            const leftId = selectedLeft.dataset.id;
+            const rightId = selectedRight.dataset.id;
+
+            if (selectedLeft.classList.contains('matched') || selectedRight.classList.contains('matched')) {
+                messageEl.textContent = '⚠️ Эта карточка уже сопоставлена.';
+                messageEl.style.color = '#f39c12';
+                return;
+            }
+
+            if (leftId === rightId) {
+                selectedLeft.classList.remove('selected');
+                selectedRight.classList.remove('selected');
+                selectedLeft.classList.add('matched');
+                selectedRight.classList.add('matched');
+                matchedPairs.push(leftId);
+                selectedLeft = null;
+                selectedRight = null;
+
+                messageEl.textContent = '✅ Верно!';
+                messageEl.style.color = '#2ecc71';
+
+                if (isTraining) {
+                    messageEl.textContent = '✅ Отлично! Тренировочная пара найдена. Теперь нажмите «Заново» для основной игры.';
+                    messageEl.style.color = '#2ecc71';
+                    explanationEl.classList.add('show');
+                    return;
+                }
+
+                autoCheckIfComplete();
+            } else {
+                selectedLeft.classList.add('error');
+                selectedRight.classList.add('error');
+                messageEl.textContent = '❌ Неверно. Попробуйте ещё раз.';
+                messageEl.style.color = '#e74c3c';
+
+                setTimeout(() => {
+                    if (selectedLeft) selectedLeft.classList.remove('error');
+                    if (selectedRight) selectedRight.classList.remove('error');
+                }, 600);
+            }
+        }
+
+        function cancelPair() {
+            if (!selectedLeft && !selectedRight) {
+                messageEl.textContent = 'Нет выбранных карточек для отмены.';
+                messageEl.style.color = '#95a5a6';
+                return;
+            }
+            if (selectedLeft) {
+                selectedLeft.classList.remove('selected', 'error');
+                selectedLeft = null;
+            }
+            if (selectedRight) {
+                selectedRight.classList.remove('selected', 'error');
+                selectedRight = null;
+            }
+            messageEl.textContent = 'Выбор отменён.';
+            messageEl.style.color = '#bdc3c7';
+        }
+
+        function init() {
+            btnCheck.addEventListener('click', checkPairs);
+            btnCancel.addEventListener('click', cancelPair);
+            btnReset.addEventListener('click', () => {
+                resetGame(false);
+                startTimer();
+            });
+            btnTrain.addEventListener('click', () => {
+                resetGame(true);
+                timerEl.textContent = 'Тренировка';
+                stopTimer();
+                messageEl.textContent = '🔹 Тренировка: выберите «Высота ГЭС» и «128 метров» — пара проверится автоматически.';
+                messageEl.style.color = '#9b59b6';
+                explanationEl.classList.add('show');
+            });
+
+            btnCloseKey.addEventListener('click', () => {
+                teacherKeyEl.classList.remove('show');
+            });
+
+            document.querySelector('h1').addEventListener('dblclick', () => {
+                teacherKeyEl.classList.toggle('show');
+            });
+
+            // Первичная отрисовка
+            rebuildColumns();
+            startTimer();
+        }
+
+        init();
+    })();
+</script>
+</body>
+</html>

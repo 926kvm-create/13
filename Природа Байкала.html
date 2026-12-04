@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Природа Байкала — игра «Сопоставь пары»</title>
+<style>
+  :root{
+    --ink:#ffffff;
+    --muted:#d7f0d9;
+    --line:#2e7d32;
+    --blue:#1b5e20;
+    --blue-bg:#2e7d32;
+    --green:#a5d6a7;
+    --green-bg:#1b5e20;
+    --red:#ff8a80;
+    --red-bg:#b71c1c;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    padding:22px 16px 70px;
+    font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    color:var(--ink);
+    background:linear-gradient(180deg,#c8e6c9 0%,#dcedc8 45%,#e8f5e9 100%);
+    background-attachment:fixed;
+    line-height:1.45;
+  }
+  .wrap{max-width:1100px;margin:0 auto}
+  h1{margin:0 0 4px;font-size:clamp(22px,3.2vw,34px);letter-spacing:.2px;color:#1b5e20;text-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .sub{margin:0;color:#2e7d32;font-size:clamp(13px,1.6vw,16px)}
+  .panel{
+    background:#2e7d32;border:1px solid var(--line);border-radius:16px;
+    padding:16px 18px;margin:14px 0;box-shadow:0 2px 10px rgba(0,0,0,.25);
+  }
+  .panel h2{margin:0 0 8px;font-size:17px;color:#ffffff}
+  .hint{margin:0 0 10px;color:var(--muted);font-size:14px}
+
+  /* ---------- игровое поле ---------- */
+  .board{
+    display:grid;grid-template-columns:1.45fr 1fr;gap:18px;margin-top:16px;
+  }
+  @media (max-width:840px){ .board{grid-template-columns:1fr;gap:12px} }
+  .col-head{
+    font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;
+    color:var(--muted);margin:0 0 8px 4px;
+  }
+  .col{display:flex;flex-direction:column;gap:10px}
+
+  .card{
+    width:100%;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:12px 14px;
+    font:inherit;color:var(--ink);text-align:left;
+    background:#1b5e20;
+    border:2px solid var(--line);
+    border-radius:12px;
+    cursor:pointer;
+    transition:border-color .15s, background .15s, box-shadow .15s, transform .1s;
+  }
+  .card:hover:not(:disabled){border-color:#a5d6a7;transform:translateY(-1px)}
+  .card:active:not(:disabled){transform:translateY(0)}
+  .card:focus-visible{outline:3px solid rgba(255,255,255,.45);outline-offset:2px}
+  .card .text{flex:1 1 auto}
+  .card .mark{flex:0 0 auto;width:1.5em;text-align:center;font-size:15px}
+
+  .card.selected{
+    border-color:#ffffff;background:#2e7d32;
+    box-shadow:0 0 0 3px rgba(255,255,255,.25);
+  }
+  .card.paired{border-color:#a5d6a7;background:#2e7d32}
+  .card.correct{
+    border-color:#a5d6a7;background:#1b5e20;cursor:default;
+  }
+  .card.wrong{
+    border-color:#ff8a80;background:#b71c1c;
+    animation:shake .35s ease-in-out;
+  }
+  @keyframes shake{
+    0%,100%{transform:translateX(0)}
+    25%{transform:translateX(-5px)}
+    50%{transform:translateX(5px)}
+    75%{transform:translateX(-3px)}
+  }
+
+  /* ---------- панель управления ---------- */
+  .controls{
+    display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px;
+  }
+  button.btn{
+    font:inherit;font-weight:600;cursor:pointer;
+    padding:11px 20px;border-radius:11px;border:2px solid transparent;
+    transition:background .15s, border-color .15s, color .15s;
+  }
+  .btn-primary{background:#ffffff;color:#1b5e20}
+  .btn-primary:hover:not(:disabled){background:#d7f0d9}
+  .btn-primary:disabled{background:#4a7a4e;color:#c8e6c9;cursor:not-allowed}
+  .btn-ghost{background:#1b5e20;border-color:var(--line);color:var(--ink)}
+  .btn-ghost:hover{border-color:#a5d6a7;color:#ffffff}
+
+  .score{
+    margin-left:auto;font-weight:700;font-size:15px;color:#ffffff;
+    background:#2e7d32;border-radius:10px;padding:9px 14px;white-space:nowrap;
+  }
+
+  .timer{
+    display:inline-block;
+    font-weight:800;font-size:clamp(24px,4vw,34px);color:#ffffff;
+    background:#2e7d32;border-radius:14px;padding:14px 26px;white-space:nowrap;
+    margin-bottom:10px;
+    letter-spacing:.5px;
+    box-shadow:0 2px 8px rgba(0,0,0,.2);
+  }
+  .timer.low{background:#b71c1c}
+
+  .message{
+    margin-top:14px;padding:13px 16px;border-radius:12px;font-size:15px;
+    border:1px solid var(--line);background:#2e7d32;color:var(--ink);
+  }
+  .message.ok{background:#1b5e20;border-color:#a5d6a7;color:#ffffff}
+  .message.warn{background:#b71c1c;border-color:#ff8a80;color:#ffffff}
+
+  /* ---------- журнал объяснений ---------- */
+  .log-item{
+    border-left:4px solid #a5d6a7;background:#2e7d32;
+    border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;font-size:14.5px;
+  }
+  .log-title{font-weight:700;color:#ffffff;margin-bottom:3px}
+  .log-empty{color:var(--muted);font-size:14.5px;margin:6px 0}
+  .note{font-size:13px;color:var(--muted);margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Природа Байкала</h1>
+    <p class="sub">Игра-сопоставление: природные явления, растения и животные великого озера</p>
+  </header>
+
+  <!-- ИГРА -->
+  <section class="panel">
+    <h2>Соберите 8 пар</h2>
+    <div class="timer" id="timer">⏱ 90 с</div>
+    <p class="hint">Слева — описания, справа — названия явлений, растений и животных.</p>
+
+    <div class="board">
+      <div>
+        <p class="col-head">Описание</p>
+        <div class="col" id="colLeft"></div>
+      </div>
+      <div>
+        <p class="col-head">Название</p>
+        <div class="col" id="colRight"></div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button type="button" class="btn btn-primary" id="checkBtn" disabled>Проверить</button>
+      <button type="button" class="btn btn-ghost" id="clearSelBtn">Отменить выбор</button>
+      <button type="button" class="btn btn-ghost" id="resetBtn">Начать заново</button>
+      <div class="score" id="score">Верно: 0 / 8</div>
+    </div>
+
+    <div class="message" id="message" aria-live="polite"></div>
+  </section>
+
+  <!-- ОБЪЯСНЕНИЯ -->
+  <section class="panel">
+    <h2>Объяснения верных пар</h2>
+    <p class="log-empty" id="logEmpty">Здесь появятся объяснения пар, которые вы собрали правильно.</p>
+    <div id="log"></div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ================== ДАННЫЕ ================== */
+  var PAIRS = [
+    {
+      id: 'sarma',
+      left: 'Ураганный ветер, который вырывается из долины реки на западном берегу Байкала; самый сильный ветер озера — порывы до 50–60 м/с.',
+      right: 'Сарма',
+      expl: 'Сарма — ветер, дующий из долины реки Сарма (западное побережье, район Байкальска). Это самый сильный ветер Байкала: он способен срывать лодки с причалов и вырывать деревья с корнем.'
+    },
+    {
+      id: 'torosy',
+      left: 'Вздыбленные ледяные глыбы высотой с дом, которые образуются при сжатии и разломах ледяного покрова.',
+      right: 'Торосы',
+      expl: 'Торосы — нагромождения льда, встающие торчком при сжатии ледового покрова. Из-за них зимние переходы и поездки по льду Байкала бывают очень опасны.'
+    },
+    {
+      id: 'polynya',
+      left: 'Незамерзающий даже в сильные морозы участок открытой воды — например, у истока Ангары.',
+      right: 'Полынья',
+      expl: 'Полынья — участок открытой воды среди льда. У истока Ангары она сохраняется всю зиму: течение постоянно выносит на поверхность более тёплую глубинную воду, и лёд не успевает образоваться.'
+    },
+    {
+      id: 'golomyanka',
+      left: 'Прозрачная живородящая рыбка без чешуи и плавательного пузыря — эндемик Байкала и главная пища нерпы.',
+      right: 'Голомянка',
+      expl: 'Голомянка — рыбка-эндемик Байкала. Тело её почти прозрачно, потому что богато жиром; она живёт на большой глубине, а ночью поднимается ближе к поверхности. Голомянка рождает живых мальков.'
+    },
+    {
+      id: 'nerpa',
+      left: 'Единственный в мире пресноводный тюлень; его белых детёнышей называют бельками.',
+      right: 'Байкальская нерпа',
+      expl: 'Байкальская нерпа — единственный пресноводный тюлень планеты. Детёныши рождаются с белым мехом (бельки) и первые недели прячутся в логове во льду.'
+    },
+    {
+      id: 'omul',
+      left: 'Промысловая рыба семейства сиговых, символ Байкала; осенью совершает нерестовый ход вверх по рекам.',
+      right: 'Байкальский омуль',
+      expl: 'Байкальский омуль — подвид арктического омуля, обитает в Байкале и впадающих в него реках. Осенью он идёт на нерест вверх по рекам, преодолевая быстрое течение.'
+    },
+    {
+      id: 'listvennitsa',
+      left: 'Хвойное дерево, которое сбрасывает хвою на зиму; образует светлохвойную тайгу на побережье озера.',
+      right: 'Лиственница',
+      expl: 'Лиственница — единственное хвойное дерево Байкальской Сибири, сбрасывающее хвою на зиму. Именно она образует знаменитую светлохвойную тайгу на побережье Байкала.'
+    },
+    {
+      id: 'stlanik',
+      left: 'Стелющийся вечнозелёный кустарник с мелкими орешками, покрывающий склоны гор Прибайкалья.',
+      right: 'Кедровый стланик',
+      expl: 'Кедровый стланик — низкорослый стелющийся кустарник, родственник кедровой сосны. Его орешки — важный корм для белок, бурундуков и медведей.'
+    }
+  ];
+
+  var byId = {};
+  PAIRS.forEach(function(p){ byId[p.id] = p; });
+
+  /* ================== ЭЛЕМЕНТЫ ================== */
+  var leftCol  = document.getElementById('colLeft');
+  var rightCol = document.getElementById('colRight');
+  var logEl    = document.getElementById('log');
+  var logEmpty = document.getElementById('logEmpty');
+  var msgEl    = document.getElementById('message');
+  var scoreEl  = document.getElementById('score');
+  var timerEl  = document.getElementById('timer');
+  var checkBtn = document.getElementById('checkBtn');
+  var resetBtn = document.getElementById('resetBtn');
+  var clearBtn = document.getElementById('clearSelBtn');
+
+  var state = null;
+  var timerId = null;
+  var TIME_LIMIT = 90;
+
+  /* ================== УТИЛИТЫ ================== */
+  function shuffle(arr){
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function setMessage(text, type){
+    msgEl.textContent = text;
+    msgEl.className = 'message' + (type ? ' ' + type : '');
+  }
+
+  function findLeftByRight(rightId){
+    var res = null;
+    state.pairs.forEach(function(r, l){ if (r === rightId) res = l; });
+    return res;
+  }
+
+  function addLog(id){
+    var p = byId[id];
+    var item = document.createElement('div');
+    item.className = 'log-item';
+
+    var title = document.createElement('div');
+    title.className = 'log-title';
+    title.textContent = '✔ ' + p.right;
+
+    var text = document.createElement('div');
+    text.textContent = p.expl;
+
+    item.appendChild(title);
+    item.appendChild(text);
+    logEl.appendChild(item);
+    logEmpty.style.display = 'none';
+  }
+
+  function updateTimerDisplay(seconds){
+    timerEl.textContent = '⏱ ' + seconds + ' с';
+    timerEl.classList.toggle('low', seconds <= 15);
+  }
+
+  function stopTimer(){
+    if (timerId !== null){
+      clearInterval(timerId);
+      timerId = null;
+    }
+  }
+
+  function startTimer(){
+    stopTimer();
+    state.timeLeft = TIME_LIMIT;
+    updateTimerDisplay(state.timeLeft);
+
+    timerId = setInterval(function(){
+      state.timeLeft--;
+      updateTimerDisplay(state.timeLeft);
+
+      if (state.timeLeft <= 0){
+        stopTimer();
+        if (state.solved.size < PAIRS.length){
+          setMessage('⏰ Время вышло! Верно собрано пар: ' + state.solved.size + ' из ' + PAIRS.length + '. Нажмите «Начать заново», чтобы попробовать снова.', 'warn');
+        }
+      }
+    }, 1000);
+  }
+
+  /* ================== РЕНДЕР ================== */
+  function makeCard(side, id){
+    var p = byId[id];
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'card';
+    btn.setAttribute('data-side', side);
+    btn.setAttribute('data-id', id);
+
+    var paired = false, solved = false, wrong = false;
+
+    if (side === 'left'){
+      paired = state.pairs.has(id);
+      solved = state.solved.has(id);
+      wrong  = state.wrong.has(id);
+    } else {
+      var l = findLeftByRight(id);
+      paired = (l !== null);
+      solved = (l !== null && state.solved.has(l));
+      wrong  = (l !== null && state.wrong.has(l));
+    }
+
+    if (paired) btn.classList.add('paired');
+    if (solved) btn.classList.add('correct');
+    if (wrong)  btn.classList.add('wrong');
+    if (state.selected && state.selected.side === side && state.selected.id === id){
+      btn.classList.add('selected');
+    }
+
+    var text = document.createElement('span');
+    text.className = 'text';
+    text.textContent = (side === 'left') ? p.left : p.right;
+
+    var mark = document.createElement('span');
+    mark.className = 'mark';
+    if (solved)      mark.textContent = '✔';
+    else if (wrong)  mark.textContent = '✗';
+    else if (paired) mark.textContent = '🔗';
+
+    btn.appendChild(text);
+    btn.appendChild(mark);
+
+    if (solved) btn.disabled = true;
+    else btn.addEventListener('click', function(){ handleClick(side, id); });
+
+    return btn;
+  }
+
+  function renderColumn(col, order, side){
+    col.innerHTML = '';
+    order.forEach(function(id){ col.appendChild(makeCard(side, id)); });
+  }
+
+  function render(){
+    renderColumn(leftCol,  state.orderLeft,  'left');
+    renderColumn(rightCol, state.orderRight, 'right');
+
+    scoreEl.textContent = 'Верно: ' + state.solved.size + ' / ' + PAIRS.length;
+
+    var nothingToCheck = (state.pairs.size === 0) || (state.solved.size === PAIRS.length) || state.timeLeft <= 0;
+    checkBtn.disabled = nothingToCheck;
+  }
+
+  /* ================== ЛОГИКА ИГРЫ ================== */
+  function handleClick(side, id){
+    if (state.timeLeft <= 0) return;
+    if (state.solved.size === PAIRS.length) return;
+
+    // --- карточка уже в паре: разрываем её ---
+    if (side === 'left'){
+      if (state.pairs.has(id)){
+        if (state.solved.has(id)) return;           // закреплена — не трогаем
+        state.pairs.delete(id);
+        state.wrong.delete(id);
+        state.selected = { side: 'left', id: id };
+        render();
+        return;
+      }
+    } else {
+      var partner = findLeftByRight(id);
+      if (partner !== null){
+        if (state.solved.has(partner)) return;      // закреплена — не трогаем
+        state.pairs.delete(partner);
+        state.wrong.delete(partner);
+        state.selected = { side: 'right', id: id };
+        render();
+        return;
+      }
+    }
+
+    // --- карточка свободна ---
+    if (!state.selected){
+      state.selected = { side: side, id: id };
+      render();
+      return;
+    }
+
+    if (state.selected.side === side){
+      // переключение выбора внутри одной колонки
+      state.selected = (state.selected.id === id) ? null : { side: side, id: id };
+      render();
+      return;
+    }
+
+    // --- соединяем левую и правую ---
+    var leftId  = (side === 'left')  ? id : state.selected.id;
+    var rightId = (side === 'right') ? id : state.selected.id;
+
+    state.pairs.set(leftId, rightId);
+    state.wrong.delete(leftId);
+    state.selected = null;
+
+    setMessage('Пара соединена. Можно соединить ещё или нажать «Проверить».', '');
+    render();
+  }
+
+  function check(){
+    if (state.timeLeft <= 0) return;
+
+    var correctNow = 0, wrongNow = 0;
+
+    state.pairs.forEach(function(r, l){
+      if (state.solved.has(l)) return;
+      if (l === r){
+        state.solved.add(l);
+        state.wrong.delete(l);
+        addLog(l);
+        correctNow++;
+      } else {
+        state.wrong.add(l);
+        wrongNow++;
+      }
+    });
+
+    state.checks++;
+
+    if (state.solved.size === PAIRS.length){
+      stopTimer();
+      setMessage('🎉 Все 8 пар собраны верно! Проверок понадобилось: ' + state.checks + '. Отличная работа!', 'ok');
+    } else if (wrongNow > 0 && correctNow > 0){
+      setMessage('Верно: ' + correctNow + ', ошибок: ' + wrongNow +
+        '. Верные пары закреплены (✔), ошибочные подсвечены красным (✗) — нажмите на карточку ошибочной пары, чтобы разорвать её и попробовать снова.', 'warn');
+    } else if (wrongNow > 0){
+      setMessage('Ошибок: ' + wrongNow +
+        '. Ошибочные пары подсвечены красным (✗) — нажмите на любую карточку такой пары, чтобы разорвать её и собрать заново.', 'warn');
+    } else if (correctNow > 0){
+      setMessage('Верно: ' + correctNow + '. Так держать! Осталось собрать пар: ' +
+        (PAIRS.length - state.solved.size) + '.', 'ok');
+    } else {
+      setMessage('Новых пар для проверки нет — соедините карточки.', '');
+    }
+
+    render();
+  }
+
+  function newGame(){
+    stopTimer();
+    state = {
+      orderLeft:  shuffle(PAIRS.map(function(p){ return p.id; })),
+      orderRight: shuffle(PAIRS.map(function(p){ return p.id; })),
+      pairs: new Map(),
+      solved: new Set(),
+      wrong: new Set(),
+      selected: null,
+      checks: 0,
+      timeLeft: TIME_LIMIT
+    };
+    logEl.innerHTML = '';
+    logEmpty.style.display = '';
+    setMessage('Соберите все 8 пар, затем нажмите «Проверить».', '');
+    updateTimerDisplay(TIME_LIMIT);
+    startTimer();
+    render();
+  }
+
+  /* ================== СОБЫТИЯ ================== */
+  checkBtn.addEventListener('click', check);
+  resetBtn.addEventListener('click', newGame);
+  clearBtn.addEventListener('click', function(){
+    if (state.timeLeft <= 0) return;
+    state.selected = null;
+    setMessage('Выбор отменён.', '');
+    render();
+  });
+
+  /* ================== СТАРТ ================== */
+  newGame();
+})();
+</script>
+</body>
+</html>

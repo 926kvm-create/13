@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Культура Иркутской области</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: linear-gradient(135deg, #e8f4fb 0%, #f5f9ff 100%);
+    margin: 0; padding: 28px;
+    color: #1c2b3a;
+    font-size: 18px;
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; }
+  h1 {
+    text-align: center; font-size: 34px; margin: 0 0 10px;
+    color: #0d4a75; letter-spacing: .5px;
+  }
+  .rule {
+    background: #fff7e0; border-left: 5px solid #f0a500;
+    padding: 14px 18px; border-radius: 8px;
+    font-size: 18px; line-height: 1.5; margin-bottom: 22px;
+  }
+
+  /* === ДВА СТОЛБЦА === */
+  #quiz {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .card {
+    background: #fff; border-radius: 12px; padding: 20px 22px;
+    box-shadow: 0 2px 10px rgba(0,50,90,.08);
+    transition: box-shadow .2s;
+    display: flex; flex-direction: column;
+  }
+  .card:hover { box-shadow: 0 5px 18px rgba(0,50,90,.14); }
+  .q { font-weight: 600; font-size: 20px; margin-bottom: 12px; line-height: 1.45; }
+  .num {
+    display: inline-block; width: 30px; height: 30px; line-height: 30px;
+    text-align: center; border-radius: 50%; background: #0d75b5; color: #fff;
+    font-size: 16px; margin-right: 8px; vertical-align: middle;
+  }
+  select {
+    width: 100%; padding: 13px 16px; border: 2px solid #cfe3f2;
+    border-radius: 10px; font-size: 18px; outline: none;
+    background: #fff; cursor: pointer; color: #1c2b3a;
+    transition: border-color .2s;
+    appearance: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230d75b5' stroke-width='2'><polyline points='6 9 12 15 18 9'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 16px center;
+    padding-right: 46px;
+  }
+  select:focus { border-color: #0d75b5; }
+  select.correct { border-color: #38b26b; background-color: #eefaf2; }
+  select.wrong   { border-color: #e05555; background-color: #fdeeee; }
+  .feedback { font-size: 17px; margin-top: 10px; min-height: 22px; line-height: 1.4; }
+  .feedback.ok  { color: #248a52; }
+  .feedback.err { color: #c33; }
+  .btns { text-align: center; margin-top: 20px; }
+  button {
+    font-size: 18px; padding: 13px 32px; border: none; border-radius: 10px;
+    cursor: pointer; margin: 6px; transition: transform .1s, opacity .2s;
+  }
+  button:active { transform: scale(.97); }
+  #checkBtn { background: #0d75b5; color: #fff; }
+  #resetBtn { background: #e2ebf2; color: #33475b; }
+  #score {
+    text-align: center; font-size: 21px; font-weight: 700;
+    margin-top: 20px; padding: 16px; border-radius: 12px;
+    background: #0d4a75; color: #fff; display: none;
+  }
+
+  /* на узких экранах — один столбец */
+  @media (max-width: 760px) {
+    #quiz { grid-template-columns: 1fr; }
+    h1 { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Культура Иркутской области</h1>
+  <div class="rule">
+    <b>Правило:</b> прочитай вопрос, выбери ответ из списка и нажми «Проверить».
+    За каждый верный ответ — 1 балл. В вопросе про художника подходят оба варианта.
+  </div>
+
+  <div id="quiz"></div>
+
+  <div class="btns">
+    <button id="checkBtn" onclick="checkAll()">Проверить</button>
+    <button id="resetBtn" onclick="resetAll()">Сбросить</button>
+  </div>
+
+  <div id="score"></div>
+</div>
+
+<script>
+  const questions = [
+    {
+      text: "Какой писатель, автор повести «Прощание с Матёрой», родился в Иркутской области?",
+      options: [
+        { value: "вампилов",  label: "Александр Вампилов" },
+        { value: "распутин",  label: "Валентин Распутин" },
+        { value: "шукшин",    label: "Василий Шукшин" },
+        { value: "астафьев",  label: "Виктор Астафьев" }
+      ],
+      correct: ["распутин"],
+      hint: "Валентин Распутин"
+    },
+    {
+      text: "Какой драматург, автор пьесы «Иркутская история», родился в Иркутске?",
+      options: [
+        { value: "вампилов", label: "Александр Вампилов" },
+        { value: "арбузов",  label: "Алексей Арбузов" },
+        { value: "эрдман",   label: "Николай Эрдман" },
+        { value: "розов",    label: "Виктор Розов" }
+      ],
+      correct: ["арбузов"],
+      hint: "Алексей Арбузов"
+    },
+    {
+      text: "Назовите известного художника, чьи работы посвящены Байкалу и Сибири.",
+      options: [
+        { value: "лебединский", label: "Борис Лебединский" },
+        { value: "моисеев",     label: "Валентин Моисеев" },
+        { value: "айвазовский", label: "Иван Айвазовский" },
+        { value: "шишкин",      label: "Иван Шишкин" }
+      ],
+      correct: ["лебединский", "моисеев"],
+      hint: "Борис Лебединский или Валентин Моисеев (любой из них)"
+    },
+    {
+      text: "Как называется старейший музей Сибири, расположенный в Иркутске?",
+      options: [
+        { value: "художественный", label: "Иркутский художественный музей" },
+        { value: "декабристов",    label: "Музей декабристов" },
+        { value: "краеведческий",  label: "Иркутский областной краеведческий музей" },
+        { value: "истории",        label: "Музей истории Иркутска" }
+      ],
+      correct: ["краеведческий"],
+      hint: "Иркутский областной краеведческий музей"
+    }
+  ];
+
+  const quizEl = document.getElementById("quiz");
+  questions.forEach((q, i) => {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const qDiv = document.createElement("div");
+    qDiv.className = "q";
+    qDiv.innerHTML = `<span class="num">${i + 1}</span>${q.text}`;
+    card.appendChild(qDiv);
+
+    const sel = document.createElement("select");
+    sel.id = "sel" + i;
+    sel.innerHTML = `<option value="">— выберите ответ —</option>`;
+    q.options.forEach(opt => {
+      const o = document.createElement("option");
+      o.value = opt.value;
+      o.textContent = opt.label;
+      sel.appendChild(o);
+    });
+    card.appendChild(sel);
+
+    const fb = document.createElement("div");
+    fb.className = "feedback";
+    fb.id = "fb" + i;
+    card.appendChild(fb);
+
+    quizEl.appendChild(card);
+  });
+
+  function checkAll() {
+    let score = 0;
+    questions.forEach((q, i) => {
+      const sel = document.getElementById("sel" + i);
+      const fb  = document.getElementById("fb" + i);
+      const val = sel.value;
+      sel.classList.remove("correct", "wrong");
+      fb.className = "feedback";
+
+      if (!val) {
+        fb.textContent = "Ответ не выбран.";
+        fb.classList.add("err");
+        return;
+      }
+      if (q.correct.includes(val)) {
+        sel.classList.add("correct");
+        fb.textContent = "✅ Верно!";
+        fb.classList.add("ok");
+        score++;
+      } else {
+        sel.classList.add("wrong");
+        fb.textContent = "❌ Неверно. Правильный ответ: " + q.hint;
+        fb.classList.add("err");
+      }
+    });
+
+    const s = document.getElementById("score");
+    s.style.display = "block";
+    s.textContent = `Ваш результат: ${score} из ${questions.length}` +
+                    (score === questions.length ? " 🎉 Отлично!" : "");
+  }
+
+  function resetAll() {
+    questions.forEach((_, i) => {
+      const sel = document.getElementById("sel" + i);
+      const fb  = document.getElementById("fb" + i);
+      sel.value = "";
+      sel.classList.remove("correct", "wrong");
+      fb.textContent = "";
+      fb.className = "feedback";
+    });
+    document.getElementById("score").style.display = "none";
+  }
+</script>
+</body>
+</html>
