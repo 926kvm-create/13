@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Юбилейный экспресс по Иркутской области</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: radial-gradient(circle at 50% 20%, #1b3a5c, #0d1b2a 70%);
+    color: #f0f4f8;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    font-size: 18px;
+  }
+
+  h1 {
+    font-size: clamp(2rem, 6vw, 3.6rem);
+    text-align: center;
+    color: #ffffff;
+    text-shadow: 0 0 18px rgba(255, 255, 255, .55), 0 2px 6px rgba(0,0,0,.6);
+    margin-bottom: 10px;
+    line-height: 1.15;
+    margin-top: 20px;
+  }
+  .subtitle { color: #9fb3c8; font-size: 1.1rem; margin-bottom: 16px; text-align: center; }
+
+  /* Основная зона: колесо слева, табло справа */
+  .main-area {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 40px;
+    width: 100%;
+    max-width: 1400px;
+  }
+
+  /* Левая колонка — колесо */
+  .wheel-column {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 0 0 auto;
+  }
+
+  .wheel-wrap {
+    position: relative;
+    width: min(94vw, 640px);
+    aspect-ratio: 1 / 1;
+    margin: 0 auto;
+  }
+  canvas { width: 100%; height: 100%; display: block; filter: drop-shadow(0 0 22px rgba(0,0,0,.65)); }
+
+  .pointer {
+    position: absolute;
+    top: -4px; left: 50%;
+    transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 22px solid transparent;
+    border-right: 22px solid transparent;
+    border-top: 42px solid #ffd166;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,.6));
+    z-index: 5;
+  }
+
+  .hub {
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 18%; aspect-ratio: 1/1;
+    transform: translate(-50%,-50%);
+    background: radial-gradient(circle at 50% 35%, #1b3a5c, #0d1b2a 75%);
+    border-radius: 50%;
+    border: 4px solid #0d1b2a;
+    z-index: 4;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; color: #ffffff; font-size: clamp(.8rem, 2.2vw, 1.3rem);
+    letter-spacing: 1.5px;
+    text-shadow: 0 0 10px rgba(255,255,255,.6);
+    pointer-events: none;
+  }
+
+  button.spin {
+    margin-top: 22px;
+    padding: 20px 56px;
+    font-size: 1.4rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: #0d1b2a;
+    background: linear-gradient(180deg, #ffe58a, #ffc93c);
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #b8860b, 0 10px 24px rgba(0,0,0,.5);
+    transition: transform .1s, box-shadow .1s, opacity .2s;
+  }
+  button.spin:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 #b8860b, 0 4px 12px rgba(0,0,0,.5); }
+  button.spin:disabled { opacity: .55; cursor: not-allowed; }
+
+  /* Правая колонка — табло команд */
+  .scoreboard-column {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    width: 420px;
+    flex: 0 0 420px;
+    padding-top: 6px;
+  }
+
+  .scoreboard-title {
+    text-align: center;
+    font-size: 1.7rem;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    color: #ffd166;
+    text-transform: uppercase;
+  }
+  .scoreboard-hint {
+    text-align: center;
+    font-size: 1rem;
+    color: #9fb3c8;
+    margin-top: -12px;
+  }
+
+  .team-card {
+    border-radius: 20px;
+    padding: 26px 26px;
+    text-align: center;
+    box-shadow: 0 8px 22px rgba(0,0,0,.4);
+  }
+
+  #team1Card { background: linear-gradient(180deg, #ffe58a, #ffc93c); border: 3px solid #d99b1a; }
+  #team2Card { background: linear-gradient(180deg, #dcf9a8, #a3e635); border: 3px solid #65a30d; }
+
+  .team-name-input {
+    width: 100%; text-align: center; font-family: inherit; font-size: 2.1rem; font-weight: 800; color: #0d1b2a; background: transparent; border: none; border-bottom: 2.5px dashed rgba(13,27,42,.35); border-radius: 4px; padding: 4px 4px 8px; margin-bottom: 14px; outline: none; cursor: text; transition: background .15s, border-color .15s; line-height: 1.2;
+  }
+  .team-name-input::placeholder { color: rgba(13,27,42,.45); font-weight: 700; font-size: 1.7rem; }
+  .team-name-input:hover { border-bottom-color: rgba(13,27,42,.65); }
+  .team-name-input:focus { border-bottom: 2.5px solid #0d1b2a; background: rgba(0,0,0,.07); }
+
+  #team1Card .team-score, #team2Card .team-score { font-size: 3.4rem; font-weight: 800; color: #0d1b2a; line-height: 1; text-shadow: 0 1px 0 rgba(255,255,255,.4); }
+  #team1Card .team-score small, #team2Card .team-score small { font-size: 1.3rem; color: rgba(13,27,42,.7); font-weight: 600; }
+
+  .remaining-box { background: rgba(255,255,255,.08); border: 1px solid rgba(255,209,102,.4); border-radius: 14px; padding: 14px 18px; font-size: 1.4rem; text-align: center; }
+  .remaining-box b { color: #ffd166; font-size: 1.8rem; }
+
+  /* Модальное окно */
+  .overlay { position: fixed; inset: 0; background: rgba(5, 12, 20, .85); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+  .overlay.open { display: flex; }
+  .modal { background: linear-gradient(160deg, #16324f, #0d1b2a); border: 2px solid #ffd166; border-radius: 18px; max-width: 760px; width: 100%; padding: 30px 28px 26px; box-shadow: 0 0 40px rgba(255,209,102,.25); animation: pop .3s ease; max-height: 92vh; overflow-y: auto; }
+  @keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  .cat-badge { display: inline-block; font-size: 1.3rem; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; padding: 10px 24px; border-radius: 30px; margin-bottom: 20px; }
+  .cat-red { background: #d64545; color: #fff; }
+  .cat-green { background: #2e9e5b; color: #fff; }
+  .cat-blue { background: #2f6fdb; color: #fff; }
+
+  .modal-heading { font-size: clamp(1.4rem, 3.4vw, 1.9rem); line-height: 1.45; font-weight: 700; margin-bottom: 24px; color: #ffd166; }
+
+  .award { display: flex; flex-direction: column; gap: 14px; margin-bottom: 8px; }
+  .award-title { font-size: 1.1rem; color: #9fb3c8; font-weight: 600; text-align: center; }
+  .team-award { background: rgba(255,255,255,.06); border: 1.5px solid rgba(255,255,255,.18); border-radius: 14px; padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; justify-content: space-between; }
+  .team-award .label { font-size: 1.2rem; font-weight: 700; color: #ffd166; min-width: 140px; overflow-wrap: anywhere; }
+  .team-award .points-buttons { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn-points { padding: 12px 26px; font-size: 1.15rem; font-weight: 800; border: none; border-radius: 40px; cursor: pointer; transition: transform .1s, box-shadow .1s, opacity .2s; }
+  .btn-zero { color: #fff; background: linear-gradient(180deg, #8a94a6, #5c6678); box-shadow: 0 4px 0 #3d4553; }
+  .btn-ten { color: #0d1b2a; background: linear-gradient(180deg, #a7f3c0, #4ade80); box-shadow: 0 4px 0 #1d9e54; }
+  .btn-points:active:not(:disabled) { transform: translateY(3px); }
+  .btn-points:disabled { opacity: .45; cursor: default; }
+  .team-award .awarded { font-size: 1.1rem; font-weight: 700; color: #4ade80; min-width: 110px; text-align: right; }
+
+  .modal-actions { margin-top: 22px; display: flex; justify-content: center; }
+  .btn-continue { padding: 15px 44px; font-size: 1.2rem; font-weight: 800; color: #0d1b2a; background: linear-gradient(180deg, #ffe58a, #ffc93c); border: none; border-radius: 40px; cursor: pointer; box-shadow: 0 4px 0 #b8860b; display: none; }
+  .btn-continue:active { transform: translateY(3px); box-shadow: 0 1px 0 #b8860b; }
+
+  .finished { text-align: center; }
+  .finished h2 { color: #ffd166; margin-bottom: 14px; font-size: 1.8rem; }
+  .finished p { margin-bottom: 10px; color: #cbd9e6; font-size: 1.2rem; }
+  .finished .final-scores { margin-top: 14px; display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; }
+  .finished .final-team { background: rgba(255,255,255,.08); border-radius: 14px; padding: 12px 22px; max-width: 240px; }
+  .finished .final-team b { color: #ffd166; font-size: 1.6rem; display: block; }
+  .finished .final-team span { overflow-wrap: anywhere; }
+
+  @media (max-width: 1120px) {
+    .main-area { flex-direction: column; align-items: center; gap: 24px; }
+    .wheel-wrap { width: min(94vw, 600px); }
+    .scoreboard-column { width: min(94vw, 640px); flex: 0 0 auto; flex-direction: row; flex-wrap: wrap; }
+    .scoreboard-column .scoreboard-title, .scoreboard-column .scoreboard-hint { width: 100%; }
+    .scoreboard-column .team-card { flex: 1 1 220px; }
+    .scoreboard-column .remaining-box { flex: 1 1 100%; }
+    .team-name-input { font-size: 1.7rem; }
+    .scoreboard-title { font-size: 1.4rem; }
+  }
+</style>
+</head>
+<body>
+
+<h1>Юбилейный экспресс по Иркутской области</h1>
+<div class="subtitle">Крутите колесо и выставляйте баллы командам!</div>
+
+<div class="main-area">
+  <div class="wheel-column">
+    <div class="wheel-wrap">
+      <div class="pointer"></div>
+      <canvas id="wheel" width="900" height="900"></canvas>
+      <div class="hub">БАЙКАЛ</div>
+    </div>
+    <button class="spin" id="spinBtn">КРУТИ КОЛЕСО</button>
+  </div>
+
+  <div class="scoreboard-column">
+    <div class="scoreboard-title">Табло команд</div>
+    <div class="scoreboard-hint">Нажмите на название, чтобы изменить</div>
+
+    <div class="team-card" id="team1Card">
+      <input class="team-name-input" id="teamName1" type="text" value="Команда 1" maxlength="24" placeholder="Название команды" spellcheck="false" autocomplete="off" aria-label="Название команды 1">
+      <div class="team-score"><span id="team1Score">0</span> <small>баллов</small></div>
+    </div>
+
+    <div class="team-card" id="team2Card">
+      <input class="team-name-input" id="teamName2" type="text" value="Команда 2" maxlength="24" placeholder="Название команды" spellcheck="false" autocomplete="off" aria-label="Название команды 2">
+      <div class="team-score"><span id="team2Score">0</span> <small>баллов</small></div>
+    </div>
+
+    <div class="remaining-box">Осталось секторов: <b id="remaining">21</b></div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal" id="modal">
+    <span class="cat-badge" id="catBadge"></span>
+    <div class="modal-heading" id="modalHeading"></div>
+
+    <div class="award" id="awardBlock">
+      <div class="award-title">Выставьте балл команде</div>
+      <div class="team-award" data-team="1">
+        <div class="label" id="awardLabel1">Команда 1</div>
+        <div class="points-buttons">
+          <button class="btn-points btn-zero" data-team="1" data-points="0">0 баллов</button>
+          <button class="btn-points btn-ten" data-team="1" data-points="10">10 баллов</button>
+        </div>
+        <div class="awarded" id="awarded1"></div>
+      </div>
+      <div class="team-award" data-team="2">
+        <div class="label" id="awardLabel2">Команда 2</div>
+        <div class="points-buttons">
+          <button class="btn-points btn-zero" data-team="2" data-points="0">0 баллов</button>
+          <button class="btn-points btn-ten" data-team="2" data-points="10">10 баллов</button>
+        </div>
+        <div class="awarded" id="awarded2"></div>
+      </div>
+    </div>
+    <div class="modal-actions"><button class="btn-continue" id="continueBtn">Продолжить</button></div>
+  </div>
+</div>
+
+<script>
+const RED = 'red', GREEN = 'green', BLUE = 'blue';
+const CAT_COLORS = {
+  red:   { base: '#d64545', dim: '#8f2d2d' },
+  green: { base: '#2e9e5b', dim: '#1d6b3c' },
+  blue:  { base: '#2f6fdb', dim: '#1e4a96' }
+};
+const GOLD = '#ffd166';
+
+const sectors = [];
+const catOrder = [RED, GREEN, BLUE];
+for (let i = 0; i < 21; i++) {
+  sectors.push({ color: catOrder[i % 3], revealed: false });
+}
+
+const canvas = document.getElementById('wheel');
+const ctx = canvas.getContext('2d');
+const N = sectors.length;
+const ARC = (Math.PI * 2) / N;
+
+let rotation = 0;
+let spinning = false;
+let activeSector = null;
+
+function drawWheel() {
+  const cx = canvas.width / 2;
+  const cy = canvas.height / 2;
+  const R = canvas.width / 2 - 20;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, R + 13, 0, Math.PI * 2);
+  ctx.fillStyle = '#0a1622';
+  ctx.fill();
+  ctx.lineWidth = 9;
+  ctx.strokeStyle = GOLD;
+  ctx.stroke();
+
+  for (let i = 0; i < N; i++) {
+    const start = rotation + i * ARC;
+    const end = start + ARC;
+
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, R, start, end);
+    ctx.closePath();
+
+    const s = sectors[i];
+    if (s.revealed) {
+      ctx.fillStyle = GOLD;
+    } else {
+      const g = ctx.createRadialGradient(cx, cy, R * 0.15, cx, cy, R);
+      g.addColorStop(0, CAT_COLORS[s.color].base);
+      g.addColorStop(1, CAT_COLORS[s.color].dim);
+      ctx.fillStyle = g;
+    }
+    ctx.fill();
+
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255,255,255,.45)';
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(start + ARC / 2);
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = s.revealed ? 'rgba(13,27,42,.95)' : 'rgba(255,255,255,.98)';
+    ctx.font = 'bold 80px Segoe UI, sans-serif';
+    ctx.fillText(String(i + 1), R - 26, 0);
+    ctx.restore();
+  }
+}
+
+/* ---------- Табло ---------- */
+const teamScores = { 1: 0, 2: 0 };
+const team1ScoreEl = document.getElementById('team1Score');
+const team2ScoreEl = document.getElementById('team2Score');
+const teamNames = { 1: 'Команда 1', 2: 'Команда 2' };
+const nameInputs = { 1: document.getElementById('teamName1'), 2: document.getElementById('teamName2') };
+const awardLabel1 = document.getElementById('awardLabel1');
+const awardLabel2 = document.getElementById('awardLabel2');
+
+function getName(team) {
+  const v = (teamNames[team] || '').trim();
+  return v || ('Команда ' + team);
+}
+function applyTeamNames() {
+  awardLabel1.textContent = getName(1);
+  awardLabel2.textContent = getName(2);
+}
+[1, 2].forEach(team => {
+  const input = nameInputs[team];
+  input.addEventListener('input', () => { teamNames[team] = input.value; applyTeamNames(); });
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); input.blur(); } });
+});
+function updateScoreboard() {
+  team1ScoreEl.textContent = teamScores[1];
+  team2ScoreEl.textContent = teamScores[2];
+}
+
+/* ---------- Вращение ---------- */
+const spinBtn = document.getElementById('spinBtn');
+const remainingEl = document.getElementById('remaining');
+let remaining = 21;
+
+function spin() {
+  if (spinning) return;
+  const candidates = [];
+  sectors.forEach((s, i) => { if (!s.revealed) candidates.push(i); });
+  if (candidates.length === 0) { showFinish(); return; }
+
+  spinning = true;
+  spinBtn.disabled = true;
+  const targetIndex = candidates[Math.floor(Math.random() * candidates.length)];
+  const pointerAngle = -Math.PI / 2;
+  const targetMid = targetIndex * ARC + ARC / 2;
+  const needed = pointerAngle - targetMid;
+  const extraTurns = 6 + Math.floor(Math.random() * 4);
+  const jitter = (Math.random() - 0.5) * ARC * 0.7;
+  const startRotation = rotation;
+  const totalDelta = extraTurns * Math.PI * 2 + ((needed - startRotation) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) + jitter;
+  const duration = 4200 + Math.random() * 900;
+  const t0 = performance.now();
+  const from = startRotation;
+  const to = startRotation + totalDelta;
+
+  function easeOutQuint(t) { return 1 - Math.pow(1 - t, 5); }
+
+  function frame(now) {
+    const t = Math.min((now - t0) / duration, 1);
+    rotation = from + (to - from) * easeOutQuint(t);
+    drawWheel();
+    if (t < 1) {
+      requestAnimationFrame(frame);
+    } else {
+      rotation = ((to % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      drawWheel();
+      spinning = false;
+      openSector(targetIndex);
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- Модальное окно ---------- */
+const overlay = document.getElementById('overlay');
+const catBadge = document.getElementById('catBadge');
+const modalHeading = document.getElementById('modalHeading');
+const continueBtn = document.getElementById('continueBtn');
+const awarded1 = document.getElementById('awarded1');
+const awarded2 = document.getElementById('awarded2');
+const awardButtons = document.querySelectorAll('.btn-points');
+const awardBlock = document.getElementById('awardBlock');
+const CAT_NAMES = { red: 'Красный сектор', green: 'Зелёный сектор', blue: 'Синий сектор' };
+
+let awardedThisQuestion = { 1: false, 2: false };
+
+function openSector(index) {
+  activeSector = index;
+  const s = sectors[index];
+  catBadge.className = 'cat-badge cat-' + s.color;
+  catBadge.textContent = CAT_NAMES[s.color];
+  modalHeading.textContent = 'Сектор ' + (index + 1);
+  applyTeamNames();
+  awardedThisQuestion = { 1: false, 2: false };
+  awarded1.textContent = '';
+  awarded2.textContent = '';
+  awardBlock.style.display = 'flex';
+  awardButtons.forEach(b => { b.disabled = false; b.style.display = ''; });
+  continueBtn.style.display = 'none';
+  overlay.classList.add('open');
+}
+
+awardButtons.forEach(btn => {
+  btn.addEventListener('click', () => {
+    const team = btn.dataset.team;
+    const points = parseInt(btn.dataset.points, 10);
+    if (awardedThisQuestion[team]) return;
+    teamScores[team] += points;
+    updateScoreboard();
+    awardedThisQuestion[team] = true;
+    const card = btn.closest('.team-award');
+    card.querySelectorAll('.btn-points').forEach(b => { b.disabled = true; });
+    const awardedEl = team === '1' ? awarded1 : awarded2;
+    awardedEl.textContent = points > 0 ? '✔ +10' : '✔ 0';
+    awardedEl.style.color = points > 0 ? '#4ade80' : '#9fb3c8';
+    if (awardedThisQuestion[1] && awardedThisQuestion[2]) {
+      continueBtn.style.display = 'inline-block';
+    }
+  });
+});
+
+continueBtn.addEventListener('click', () => {
+  overlay.classList.remove('open');
+  sectors[activeSector].revealed = true;
+  remaining--;
+  remainingEl.textContent = remaining;
+  activeSector = null;
+  drawWheel();
+  if (remaining === 0) {
+    spinBtn.disabled = true;
+    spinBtn.textContent = 'ВСЕ СЕКТОРЫ ОТКРЫТЫ';
+    showFinish();
+  } else {
+    spinBtn.disabled = false;
+  }
+});
+
+/* ---------- Финал ---------- */
+function showFinish() {
+  catBadge.className = 'cat-badge cat-blue';
+  catBadge.textContent = 'Юбилейный экспресс прибыл!';
+  modalHeading.textContent = '';
+  awardBlock.style.display = 'none';
+  continueBtn.style.display = 'none';
+
+  const div = document.createElement('div');
+  div.className = 'finished';
+  const t1 = teamScores[1], t2 = teamScores[2];
+  const n1 = getName(1), n2 = getName(2);
+
+  let winner = '';
+  if (t1 > t2) winner = 'Побеждает «' + n1 + '»! 🎉';
+  else if (t2 > t1) winner = 'Побеждает «' + n2 + '»! 🎉';
+  else winner = 'Ничья! 🤝';
+
+  const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  div.innerHTML = `
+    <h2>Поездка завершена!</h2>
+    <p>Вы открыли все 21 сектор.</p>
+    <div class="final-scores">
+      <div class="final-team"><span>${esc(n1)}</span><b>${t1}</b></div>
+      <div class="final-team"><span>${esc(n2)}</span><b>${t2}</b></div>
+    </div>
+    <p style="margin-top:16px;font-size:1.4rem;color:#ffd166;font-weight:800;">${winner}</p>
+  `;
+  modalHeading.appendChild(div);
+
+  const again = document.createElement('button');
+  again.textContent = 'Играть снова';
+  again.className = 'btn-continue';
+  again.style.display = 'inline-block';
+  again.style.marginTop = '18px';
+  again.addEventListener('click', resetGame);
+  div.appendChild(again);
+
+  overlay.classList.add('open');
+}
+
+function resetGame() {
+  teamScores[1] = 0;
+  teamScores[2] = 0;
+  updateScoreboard();
+  remaining = 21;
+  remainingEl.textContent = 21;
+  sectors.forEach(s => { s.revealed = false; });
+  rotation = 0;
+  drawWheel();
+  overlay.classList.remove('open');
+  spinBtn.disabled = false;
+  spinBtn.textContent = 'КРУТИ КОЛЕСО';
+}
+
+spinBtn.addEventListener('click', spin);
+updateScoreboard();
+applyTeamNames();
+drawWheel();
+</script>
+</body>
+</html>
